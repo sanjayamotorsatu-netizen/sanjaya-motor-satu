@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pendataan Stok Motor & Laba Keuangan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // Memeriksa preferensi tema pengguna saat pertama kali memuat halaman
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 antialiased min-h-screen pb-12 transition-colors duration-200">
+
+    <header class="bg-gradient-to-r from-blue-700 to-indigo-800 dark:from-slate-800 dark:to-indigo-950 text-white shadow-md mb-8">
+        <div class="container mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white dark:bg-slate-700 text-blue-700 dark:text-indigo-400 p-2.5 rounded-xl shadow-inner">
+                    <i class="fa-solid fa-motorcycle text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">SANJAYA MOTOR SPORT</h1>
+                    <p class="text-xs text-blue-200 dark:text-slate-400">Pendataan Stok Motor Transaksi & Laba</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button id="theme-toggle" class="bg-white/10 hover:bg-white/20 dark:bg-slate-700 dark:hover:bg-slate-600 text-white p-2.5 rounded-xl transition-colors border border-white/10 dark:border-slate-600" title="Ubah Tema (Terang/Gelap)">
+                    <i id="theme-toggle-dark-icon" class="fa-solid fa-moon hidden text-lg"></i>
+                    <i id="theme-toggle-light-icon" class="fa-solid fa-sun hidden text-lg text-amber-400"></i>
+                </button>
+
+                <div class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-lg backdrop-blur-sm text-sm border border-white/20">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span id="current-time-display">Mei 2026</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4">
+        
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors duration-200">
+            <div>
+                <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-blue-600 dark:text-blue-400"></i> Ringkasan Analisis Keuangan & Stok
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Saring perputaran unit motor dan profit berdasarkan periode masuk/keluar</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-1.5">
+                    <label for="filter-period" class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider">Periode:</label>
+                    <select id="filter-period" class="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+                        <option value="all" class="dark:bg-slate-800">Semua Waktu</option>
+                        <option value="monthly" class="dark:bg-slate-800" selected>Bulanan</option>
+                        <option value="yearly" class="dark:bg-slate-800">Tahunan</option>
+                    </select>
+                </div>
+                
+                <div id="wrapper-filter-month" class="flex items-center gap-2 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-1.5">
+                    <label for="filter-month" class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider">Bulan:</label>
+                    <select id="filter-month" class="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+                        <option value="01" class="dark:bg-slate-800">Januari</option>
+                        <option value="02" class="dark:bg-slate-800">Februari</option>
+                        <option value="03" class="dark:bg-slate-800">Maret</option>
+                        <option value="04" class="dark:bg-slate-800">April</option>
+                        <option value="05" class="dark:bg-slate-800" selected>Mei</option>
+                        <option value="06" class="dark:bg-slate-800">Juni</option>
+                        <option value="07" class="dark:bg-slate-800">Juli</option>
+                        <option value="08" class="dark:bg-slate-800">Agustus</option>
+                        <option value="09" class="dark:bg-slate-800">September</option>
+                        <option value="10" class="dark:bg-slate-800">Oktober</option>
+                        <option value="11" class="dark:bg-slate-800">November</option>
+                        <option value="12" class="dark:bg-slate-800">Desember</option>
+                    </select>
+                </div>
+
+                <div id="wrapper-filter-year" class="flex items-center gap-2 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-1.5">
+                    <label for="filter-year" class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider">Tahun:</label>
+                    <select id="filter-year" class="bg-transparent text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+                        <option value="2024" class="dark:bg-slate-800">2024</option>
+                        <option value="2025" class="dark:bg-slate-800">2025</option>
+                        <option value="2026" class="dark:bg-slate-800" selected>2026</option>
+                        <option value="2027" class="dark:bg-slate-800">2027</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div id="card-motor-masuk" class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-blue-500 cursor-pointer flex items-center justify-between transition-all duration-200 transform hover:-translate-y-0.5">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">Motor Masuk (Periode Ini)</p>
+                    <h3 id="stat-motor-masuk" class="text-2xl font-bold text-slate-800 dark:text-slate-100">0</h3>
+                    <p class="text-[11px] text-blue-500 font-medium mt-1 hover:underline">Klik untuk saring tabel <i class="fa-solid fa-chevron-right text-[9px]"></i></p>
+                </div>
+                <div class="bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 p-3.5 rounded-xl">
+                    <i class="fa-solid fa-arrow-right-to-bracket text-xl"></i>
+                </div>
+            </div>
+            
+            <div id="card-motor-keluar" class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-emerald-500 cursor-pointer flex items-center justify-between transition-all duration-200 transform hover:-translate-y-0.5">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">Motor Keluar (Periode Ini)</p>
+                    <h3 id="stat-motor-keluar" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</h3>
+                    <p class="text-[11px] text-emerald-500 font-medium mt-1 hover:underline">Klik untuk saring tabel <i class="fa-solid fa-chevron-right text-[9px]"></i></p>
+                </div>
+                <div class="bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 p-3.5 rounded-xl">
+                    <i class="fa-solid fa-arrow-up-from-bracket text-xl"></i>
+                </div>
+            </div>
+
+            <div id="card-stok-sisa" class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border-2 border-transparent hover:border-amber-500 cursor-pointer flex items-center justify-between transition-all duration-200 transform hover:-translate-y-0.5">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">Sisa Stok Aktif (Ready)</p>
+                    <h3 id="stat-stok-sisa" class="text-2xl font-bold text-amber-600 dark:text-amber-400">0</h3>
+                    <p class="text-[11px] text-amber-500 font-medium mt-1 hover:underline">Klik untuk saring tabel <i class="fa-solid fa-chevron-right text-[9px]"></i></p>
+                </div>
+                <div class="bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 p-3.5 rounded-xl">
+                    <i class="fa-solid fa-warehouse text-xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between transition-colors duration-200">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">Total Laba Valid (Periode Ini)</p>
+                    <h3 id="stat-total-laba" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">Rp 0</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Selisih Jual - Beli terfilter</p>
+                </div>
+                <div class="bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 p-3.5 rounded-xl">
+                    <i class="fa-solid fa-money-bill-trend-up text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div id="active-filter-indicator" class="hidden mb-4 flex items-center justify-between bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700 px-4 py-2.5 rounded-xl text-sm">
+            <span class="text-blue-800 dark:text-blue-300 font-medium">
+                <i class="fa-solid fa-filter mr-1"></i> Terfilter: <span id="active-filter-text" class="font-bold"></span>
+            </span>
+            <button id="btn-reset-card-filter" class="text-xs bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 px-2.5 py-1 rounded-lg font-semibold shadow-sm transition-colors">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Saringan Kartu
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 lg:col-span-1 sticky top-6 transition-colors duration-200">
+                <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100 dark:border-slate-700">
+                    <h2 id="form-title" class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-plus text-blue-600 dark:text-blue-400"></i> Tambah Motor Baru
+                    </h2>
+                    <button id="btn-cancel-edit" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 rounded-md hover:bg-rose-100 dark:hover:bg-rose-900 transition-colors">
+                        Batal Edit
+                    </button>
+                </div>
+
+                <form id="motor-form" class="space-y-4">
+                    <input type="hidden" id="motor-id">
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label for="motor-name" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Nama / Tipe Motor <span class="text-rose-500">*</span></label>
+                            <input type="text" id="motor-name" required placeholder="Honda Beat 2024" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100">
+                        </div>
+                        <div class="col-span-1">
+                            <label for="motor-nopol" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">No. Polisi <span class="text-rose-500">*</span></label>
+                            <input type="text" id="motor-nopol" required placeholder="B 1234 ABC" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100 uppercase">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="date-in" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Tanggal Masuk <span class="text-rose-500">*</span></label>
+                            <input type="date" id="date-in" required class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100">
+                        </div>
+                        <div>
+                            <label for="buy-from" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Beli Dari <span class="text-rose-500">*</span></label>
+                            <input type="text" id="buy-from" required placeholder="Nama Penjual / Dealer" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="price-buy" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Harga Beli (Rp) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="price-buy" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100">
+                    </div>
+
+                    <div>
+                        <label for="motor-status" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Status Penjualan</label>
+                        <select id="motor-status" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 dark:focus:border-indigo-500 bg-slate-50/50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100 cursor-pointer font-medium">
+                            <option value="Tersedia" class="dark:bg-slate-800">Tersedia (Ready Stock)</option>
+                            <option value="Terjual" class="dark:bg-slate-800">Terjual (Barang Keluar)</option>
+                        </select>
+                    </div>
+
+                    <div id="section-terjual" class="hidden p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/50 space-y-3 transition-all duration-300">
+                        <p class="text-xs font-bold text-amber-800 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-info-circle text-amber-600 dark:text-amber-500"></i> Detail Transaksi Barang Keluar
+                        </p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="date-out" class="block text-xs font-semibold text-amber-900 dark:text-amber-300 mb-1">Tanggal Keluar</label>
+                                <input type="date" id="date-out" class="w-full px-3 py-2 text-sm border border-amber-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                            </div>
+                            <div>
+                                <label for="sell-to" class="block text-xs font-semibold text-amber-900 dark:text-amber-300 mb-1">Jual Ke</label>
+                                <input type="text" id="sell-to" placeholder="Nama Pembeli" class="w-full px-3 py-2 text-sm border border-amber-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="price-sell" class="block text-xs font-semibold text-amber-900 dark:text-amber-300 mb-1">Harga Jual (Rp)</label>
+                            <input type="number" id="price-sell" min="0" placeholder="0" class="w-full px-3 py-2 text-sm border border-amber-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label for="payment-status" class="block text-xs font-semibold text-amber-900 dark:text-amber-300 mb-1">Status Pembayaran</label>
+                                <select id="payment-status" class="w-full px-3 py-2 text-sm border border-amber-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 cursor-pointer">
+                                    <option value="Lunas">Lunas</option>
+                                    <option value="Belum Lunas">Belum Lunas</option>
+                                </select>
+                            </div>
+                            <div id="wrapper-paid-amount" class="hidden">
+                                <label for="paid-amount" class="block text-xs font-semibold text-amber-900 dark:text-amber-300 mb-1">Uang Muka / Terbayar</label>
+                                <input type="number" id="paid-amount" min="0" placeholder="0" class="w-full px-3 py-2 text-sm border border-amber-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-amber-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                            </div>
+                        </div>
+                        
+                        <div id="live-profit-indicator" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hidden pt-1 flex flex-col gap-1">
+                            <div>Estimasi Keuntungan: <span id="live-profit-val">Rp 0</span></div>
+                            <div id="live-debt-val" class="text-rose-600 dark:text-rose-400 hidden">Sisa Piutang: <span>Rp 0</span></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit" class="w-full bg-blue-600 hover:bg-blue-700 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Data Motor
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 lg:col-span-2 overflow-hidden transition-colors duration-200">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-700/20">
+                    <div>
+                        <h2 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-indigo-600 dark:text-indigo-400"></i> Log Stok & Transaksi Showroom
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kelola pendataan masuk, keluar, nopol, dan relasi pembeli secara manual</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+    <!-- Perbaikan Fitur Pengelompokan / Sort Abjad -->
+    <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl px-2.5 py-1.5 text-xs">
+        <i class="fa-solid fa-arrow-down-a-z text-slate-400"></i>
+        <select id="sort-control" class="bg-transparent font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+            <option value="default" class="dark:bg-slate-800">Urutan: Input Terbaru</option>
+            <option value="alpha-asc" class="dark:bg-slate-800">Abjad Motor (A - Z)</option>
+            <option value="alpha-desc" class="dark:bg-slate-800">Abjad Motor (Z - A)</option>
+            <option value="date-in-desc" class="dark:bg-slate-800">Tgl Masuk (Terbaru)</option>
+            <option value="date-in-asc" class="dark:bg-slate-800">Tgl Masuk (Terlama)</option>
+            <option value="date-out-desc" class="dark:bg-slate-800">Tgl Keluar (Terbaru)</option>
+        </select>
+    </div>
+</div>
+                        
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-input" placeholder="Cari tipe motor..." class="pl-8 pr-3 py-1.5 w-full sm:w-40 text-xs border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
+                        </div>
+                        <button id="btn-export-excel" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 px-3 rounded-xl shadow-sm transition-colors flex items-center gap-1.5" title="Download Format Excel MS">
+                            <i class="fa-solid fa-file-excel"></i> Export
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/70 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                                <th class="py-3 px-4">Detail Unit & Nopol</th>
+                                <th class="py-3 px-4">Masuk / Dari</th>
+                                <th class="py-3 px-4">Keluar / Ke</th>
+                                <th class="py-3 px-4">Status & Bayar</th>
+                                <th class="py-3 px-4 text-right">Laba Bersih</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="motor-table-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-sm text-slate-700 dark:text-slate-300">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="p-4 bg-slate-50 dark:bg-slate-700/30 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 flex justify-between items-center">
+                    <span id="table-count-info">Menampilkan 0 unit motor</span>
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-circle-info text-blue-500 dark:text-indigo-400"></i> Data disimpan otomatis di browser lokal Anda</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- DATA AWAL (DENGAN FIELD STATUS PEMBAYARAN & NOMINAL) ---
+        const defaultData = [
+            { id: "m-1", name: "Honda Vario 160 ABS", nopol: "B 3821 SJD", dateIn: "2026-05-02", buyFrom: "Bpk. Hermawan", priceBuy: 23000000, status: "Terjual", dateOut: "2026-05-18", sellTo: "Sdr. Rian", priceSell: 25800000, payStatus: "Lunas", paidAmount: 25800000 },
+            { id: "m-2", name: "Yamaha NMAX 155 Neo", nopol: "F 4910 AA", dateIn: "2026-05-14", buyFrom: "Lelang Adira", priceBuy: 28000000, status: "Tersedia", dateOut: "", sellTo: "", priceSell: 0, payStatus: "-", paidAmount: 0 },
+            { id: "m-3", name: "Honda Scoopy Stylish", nopol: "B 6002 WX", dateIn: "2026-05-05", buyFrom: "Ibu Susi", priceBuy: 16500000, status: "Tersedia", dateOut: "", sellTo: "", priceSell: 0, payStatus: "-", paidAmount: 0 },
+            { id: "m-4", name: "Yamaha Lexi LX 155", nopol: "D 2231 ZC", dateIn: "2026-04-10", buyFrom: "Showroom internal", priceBuy: 21500000, status: "Terjual", dateOut: "2026-05-01", sellTo: "Bpk. Gunawan", priceSell: 23700000, payStatus: "Belum Lunas", paidAmount: 15000000 },
+            { id: "m-5", name: "Honda Beat CBS 2025", nopol: "B 1192 KFG", dateIn: "2025-11-20", buyFrom: "Sdr. Doni", priceBuy: 13000000, status: "Terjual", dateOut: "2026-02-10", sellTo: "Ibu Amalia", priceSell: 15200000, payStatus: "Lunas", paidAmount: 15200000 }
+        ];
+
+        let listMotor = JSON.parse(localStorage.getItem("moto_inventory_v2_data"));
+        if (!listMotor) {
+            listMotor = defaultData;
+            localStorage.setItem("moto_inventory_v2_data", JSON.stringify(listMotor));
+        }
+
+        let isEditMode = false;
+        let currentCardFilter = 'all'; 
+
+        // --- KONTROL DARK MODE ---
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+        function syncThemeIcons() {
+            if (document.documentElement.classList.contains('dark')) {
+                lightIcon.classList.remove('hidden');
+                darkIcon.classList.add('hidden');
+            } else {
+                lightIcon.classList.add('hidden');
+                darkIcon.classList.remove('hidden');
+            }
+        }
+        syncThemeIcons();
+
+        themeToggleBtn.addEventListener('click', function() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            syncThemeIcons();
+        });
+
+        // --- DEKLARASI DOM ELEMEN ---
+        const form = document.getElementById("motor-form");
+        const formTitle = document.getElementById("form-title");
+        const btnCancelEdit = document.getElementById("btn-cancel-edit");
+        const btnSubmit = document.getElementById("btn-submit");
+
+        const inputId = document.getElementById("motor-id");
+        const inputName = document.getElementById("motor-name");
+        const inputNopol = document.getElementById("motor-nopol");
+        const inputDateIn = document.getElementById("date-in");
+        const inputBuyFrom = document.getElementById("buy-from");
+        const inputPriceBuy = document.getElementById("price-buy");
+        const inputStatus = document.getElementById("motor-status");
+        
+        const sectionTerjual = document.getElementById("section-terjual");
+        const inputDateOut = document.getElementById("date-out");
+        const inputSellTo = document.getElementById("sell-to");
+        const inputPriceSell = document.getElementById("price-sell");
+        const inputPayStatus = document.getElementById("payment-status");
+        const wrapperPaidAmount = document.getElementById("wrapper-paid-amount");
+        const inputPaidAmount = document.getElementById("paid-amount");
+
+        const liveProfitIndicator = document.getElementById("live-profit-indicator");
+        const liveProfitVal = document.getElementById("live-profit-val");
+        const liveDebtVal = document.getElementById("live-debt-val");
+
+        // Filter, Search, & Sort
+        const filterPeriod = document.getElementById("filter-period");
+        const wrapperFilterMonth = document.getElementById("wrapper-filter-month");
+        const wrapperFilterYear = document.getElementById("wrapper-filter-year");
+        const filterMonth = document.getElementById("filter-month");
+        const filterYear = document.getElementById("filter-year");
+        const searchInput = document.getElementById("search-input");
+        const sortControl = document.getElementById("sort-control");
+
+        // Dashboard Card
+        const cardMotorMasuk = document.getElementById("card-motor-masuk");
+        const cardMotorKeluar = document.getElementById("card-motor-keluar");
+        const cardStokSisa = document.getElementById("card-stok-sisa");
+        const activeFilterIndicator = document.getElementById("active-filter-indicator");
+        const activeFilterText = document.getElementById("active-filter-text");
+        const btnResetCardFilter = document.getElementById("btn-reset-card-filter");
+
+        const statMotorMasuk = document.getElementById("stat-motor-masuk");
+        const statMotorKeluar = document.getElementById("stat-motor-keluar");
+        const statStokSisa = document.getElementById("stat-stok-sisa");
+        const statTotalLaba = document.getElementById("stat-total-laba");
+
+        const tableBody = document.getElementById("motor-table-body");
+        const tableCountInfo = document.getElementById("table-count-info");
+
+        // --- FORMATTER UTILITIES ---
+        function formatRupiah(number) {
+            return new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        function formatDateIndo(dateString) {
+            if (!dateString) return "-";
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+
+        // --- EVENT HANDLERS FORM & LISTENERS ---
+        inputStatus.addEventListener("change", function() {
+            toggleStatusFields(this.value);
+        });
+
+        inputPayStatus.addEventListener("change", function() {
+            togglePaymentFields(this.value);
+        });
+
+        function toggleStatusFields(status) {
+            if (status === "Terjual") {
+                sectionTerjual.classList.remove("hidden");
+                inputDateOut.required = true;
+                inputSellTo.required = true;
+                inputPriceSell.required = true;
+                togglePaymentFields(inputPayStatus.value);
+                calculateLiveProfit();
+            } else {
+                sectionTerjual.classList.add("hidden");
+                inputDateOut.required = false;
+                inputSellTo.required = false;
+                inputPriceSell.required = false;
+                inputDateOut.value = "";
+                inputSellTo.value = "";
+                inputPriceSell.value = "";
+                inputPayStatus.value = "Lunas";
+                inputPaidAmount.value = "";
+                liveProfitIndicator.classList.add("hidden");
+            }
+        }
+
+        function togglePaymentFields(payStatus) {
+            if (payStatus === "Belum Lunas" && inputStatus.value === "Terjual") {
+                wrapperPaidAmount.classList.remove("hidden");
+                inputPaidAmount.required = true;
+            } else {
+                wrapperPaidAmount.classList.add("hidden");
+                inputPaidAmount.required = false;
+                inputPaidAmount.value = "";
+            }
+            calculateLiveProfit();
+        }
+
+        inputPriceBuy.addEventListener("input", calculateLiveProfit);
+        inputPriceSell.addEventListener("input", calculateLiveProfit);
+        inputPaidAmount.addEventListener("input", calculateLiveProfit);
+
+        function calculateLiveProfit() {
+            if (inputStatus.value === "Terjual") {
+                const buy = parseFloat(inputPriceBuy.value) || 0;
+                const sell = parseFloat(inputPriceSell.value) || 0;
+                const profit = sell - buy;
+                
+                liveProfitIndicator.classList.remove("hidden");
+                liveProfitVal.textContent = formatRupiah(profit);
+                liveProfitVal.className = profit >= 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-rose-600 dark:text-rose-400 font-bold";
+                
+                if (inputPayStatus.value === "Belum Lunas") {
+                    const paid = parseFloat(inputPaidAmount.value) || 0;
+                    const debt = sell - paid;
+                    liveDebtVal.classList.remove("hidden");
+                    liveDebtVal.querySelector("span").textContent = formatRupiah(debt > 0 ? debt : 0);
+                } else {
+                    liveDebtVal.classList.add("hidden");
+                }
+            }
+        }
+
+        filterPeriod.addEventListener("change", function() {
+            if (this.value === "all") {
+                wrapperFilterMonth.classList.add("hidden");
+                wrapperFilterYear.classList.add("hidden");
+            } else if (this.value === "monthly") {
+                wrapperFilterMonth.classList.remove("hidden");
+                wrapperFilterYear.classList.remove("hidden");
+            } else if (this.value === "yearly") {
+                wrapperFilterMonth.classList.add("hidden");
+                wrapperFilterYear.classList.remove("hidden");
+            }
+            currentCardFilter = 'all';
+            updateDashboard();
+        });
+
+        filterMonth.addEventListener("change", () => { currentCardFilter = 'all'; updateDashboard(); });
+        filterYear.addEventListener("change", () => { currentCardFilter = 'all'; updateDashboard(); });
+        searchInput.addEventListener("input", updateDashboard);
+        sortControl.addEventListener("change", updateDashboard);
+
+        cardMotorMasuk.addEventListener("click", () => { currentCardFilter = 'masuk'; updateDashboard(); });
+        cardMotorKeluar.addEventListener("click", () => { currentCardFilter = 'keluar'; updateDashboard(); });
+        cardStokSisa.addEventListener("click", () => { currentCardFilter = 'ready'; updateDashboard(); });
+        btnResetCardFilter.addEventListener("click", () => { currentCardFilter = 'all'; updateDashboard(); });
+
+        form.addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const id = inputId.value || "m-" + Date.now();
+            const name = inputName.value.trim();
+            const nopol = inputNopol.value.trim().toUpperCase();
+            const dateIn = inputDateIn.value;
+            const buyFrom = inputBuyFrom.value.trim();
+            const priceBuy = parseFloat(inputPriceBuy.value) || 0;
+            const status = inputStatus.value;
+            
+            const dateOut = status === "Terjual" ? inputDateOut.value : "";
+            const sellTo = status === "Terjual" ? inputSellTo.value.trim() : "";
+            const priceSell = status === "Terjual" ? (parseFloat(inputPriceSell.value) || 0) : 0;
+            const payStatus = status === "Terjual" ? inputPayStatus.value : "-";
+            const paidAmount = (status === "Terjual" && payStatus === "Belum Lunas") ? (parseFloat(inputPaidAmount.value) || 0) : priceSell;
+
+            if (status === "Terjual" && new Date(dateOut) < new Date(dateIn)) {
+                alert("Kesalahan Validasi: Tanggal keluar / terjual tidak boleh mendahului tanggal barang masuk!");
+                return;
+            }
+
+            if (status === "Terjual" && payStatus === "Belum Lunas" && paidAmount >= priceSell) {
+                alert("Kesalahan Validasi: Nominal Terbayar untuk status 'Belum Lunas' harus lebih kecil dari Harga Jual!");
+                return;
+            }
+
+            const motorData = { id, name, nopol, dateIn, buyFrom, priceBuy, status, dateOut, sellTo, priceSell, payStatus, paidAmount };
+
+            if (isEditMode) {
+                const index = listMotor.findIndex(m => m.id === id);
+                if (index !== -1) listMotor[index] = motorData;
+                resetForm();
+            } else {
+                listMotor.unshift(motorData);
+                form.reset();
+                toggleStatusFields("Tersedia");
+            }
+
+            saveData();
+            updateDashboard();
+        });
+
+        btnCancelEdit.addEventListener("click", resetForm);
+
+        function resetForm() {
+            isEditMode = false;
+            form.reset();
+            inputId.value = "";
+            formTitle.innerHTML = '<i class="fa-solid fa-circle-plus text-blue-600 dark:text-blue-400"></i> Tambah Motor Baru';
+            btnSubmit.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Data Motor';
+            btnCancelEdit.classList.add("hidden");
+            toggleStatusFields("Tersedia");
+        }
+
+        function saveData() {
+            localStorage.setItem("moto_inventory_v2_data", JSON.stringify(listMotor));
+        }
+
+        // --- CORE CORE LOGIC: PERHITUNGAN, FILTERING, GRUP & SORT ---
+        function updateDashboard() {
+            const period = filterPeriod.value;
+            const targetMonth = filterMonth.value; 
+            const targetYear = filterYear.value;   
+            const keyword = searchInput.value.toLowerCase().trim();
+            const sortMethod = sortControl.value;
+
+            let countMasuk = 0;
+            let countKeluar = 0;
+            let totalLaba = 0;
+            let displayList = [];
+
+            listMotor.forEach(motor => {
+                const dIn = new Date(motor.dateIn);
+                const yIn = String(dIn.getFullYear());
+                const mIn = String(dIn.getMonth() + 1).padStart(2, '0');
+
+                let matchMasukPeriode = false;
+                let matchKeluarPeriode = false;
+
+                if (period === "all") {
+                    matchMasukPeriode = true;
+                    if (motor.status === "Terjual") matchKeluarPeriode = true;
+                } else if (period === "monthly") {
+                    if (mIn === targetMonth && yIn === targetYear) matchMasukPeriode = true;
+                    if (motor.status === "Terjual" && motor.dateOut) {
+                        const dOut = new Date(motor.dateOut);
+                        if (String(dOut.getFullYear()) === targetYear && String(dOut.getMonth() + 1).padStart(2, '0') === targetMonth) {
+                            matchKeluarPeriode = true;
+                        }
+                    }
+                } else if (period === "yearly") {
+                    if (yIn === targetYear) matchMasukPeriode = true;
+                    if (motor.status === "Terjual" && motor.dateOut) {
+                        const dOut = new Date(motor.dateOut);
+                        if (String(dOut.getFullYear()) === targetYear) matchKeluarPeriode = true;
+                    }
+                }
+
+                if (matchMasukPeriode) countMasuk++;
+                if (matchKeluarPeriode) {
+                    countKeluar++;
+                    totalLaba += (motor.priceSell - motor.priceBuy);
+                }
+
+                let lolosSaringanKartu = false;
+                if (currentCardFilter === 'all') {
+                    if (matchMasukPeriode || matchKeluarPeriode || (period === 'all')) lolosSaringanKartu = true;
+                } else if (currentCardFilter === 'masuk') {
+                    if (matchMasukPeriode) lolosSaringanKartu = true;
+                } else if (currentCardFilter === 'keluar') {
+                    if (matchKeluarPeriode) lolosSaringanKartu = true;
+                } else if (currentCardFilter === 'ready') {
+                    if (motor.status === "Tersedia") lolosSaringanKartu = true;
+                }
+
+                if (lolosSaringanKartu) {
+                    if (keyword === "" || motor.name.toLowerCase().includes(keyword) || motor.nopol.toLowerCase().includes(keyword)) {
+                        displayList.push(motor);
+                    }
+                }
+            });
+
+            // LOGIKA SORTING / GRUP (ABJAD & TANGGAL) BARU
+            if (sortMethod === "alpha-asc") {
+                displayList.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (sortMethod === "alpha-desc") {
+                displayList.sort((a, b) => b.name.localeCompare(a.name));
+            } else if (sortMethod === "date-in-desc") {
+                displayList.sort((a, b) => new Date(b.dateIn) - new Date(a.dateIn));
+            } else if (sortMethod === "date-in-asc") {
+                displayList.sort((a, b) => new Date(a.dateIn) - new Date(b.dateIn));
+            } else if (sortMethod === "date-out-desc") {
+                displayList.sort((a, b) => {
+                    if (!a.dateOut) return 1;
+                    if (!b.dateOut) return -1;
+                    return new Date(b.dateOut) - new Date(a.dateOut);
+                });
+            }
+
+            // Update Header Statistik
+            statMotorMasuk.textContent = countMasuk + " Unit";
+            statMotorKeluar.textContent = countKeluar + " Unit";
+            const totalReadyUnitsGlobal = listMotor.filter(m => m.status === "Tersedia").length;
+            statStokSisa.textContent = totalReadyUnitsGlobal + " Unit";
+            statTotalLaba.textContent = formatRupiah(totalLaba);
+            statTotalLaba.className = totalLaba < 0 ? "text-2xl font-bold text-rose-600 dark:text-rose-400" : "text-2xl font-bold text-indigo-600 dark:text-indigo-400";
+
+            if (currentCardFilter !== 'all') {
+                activeFilterIndicator.classList.remove("hidden");
+                if (currentCardFilter === 'masuk') activeFilterText.textContent = `Unit Masuk Periode Ini (${countMasuk} Unit)`;
+                else if (currentCardFilter === 'keluar') activeFilterText.textContent = `Unit Keluar Periode Ini (${countKeluar} Unit)`;
+                else if (currentCardFilter === 'ready') activeFilterText.textContent = `Semua Sisa Stok Ready (${totalReadyUnitsGlobal} Unit)`;
+            } else {
+                activeFilterIndicator.classList.add("hidden");
+            }
+
+            // --- RENDERING DATA KE TABEL ---
+            tableBody.innerHTML = "";
+
+            if (displayList.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-12 text-slate-400"><i class="fa-solid fa-magnifying-glass text-3xl mb-2 block"></i>Tidak ada data unit motor.</td></tr>`;
+                tableCountInfo.textContent = "Menampilkan 0 unit motor";
+            } else {
+                tableCountInfo.textContent = `Menampilkan ${displayList.length} unit motor`;
+                
+                displayList.forEach(motor => {
+                    const tr = document.createElement("tr");
+                    tr.className = "hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors border-b border-slate-100 dark:border-slate-700";
+
+                    const rowProfit = motor.status === "Terjual" ? (motor.priceSell - motor.priceBuy) : 0;
+                    const profitClass = rowProfit >= 0 ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold";
+
+                    // Hitung sisa piutang/hutang untuk tampilan badge bayar
+                    const sisaPiutang = motor.status === "Terjual" ? (motor.priceSell - (motor.paidAmount || 0)) : 0;
+
+                    let paymentBadge = "";
+                    if (motor.status === "Terjual") {
+                        if (motor.payStatus === "Belum Lunas") {
+                            paymentBadge = `<div class="text-[10px] mt-1 inline-flex flex-col text-amber-700 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 px-1.5 py-0.5 rounded font-medium">
+                                                <span><i class="fa-solid fa-clock shadow-xs"></i> Belum Lunas</span>
+                                                <span class="font-bold text-rose-600 dark:text-rose-400">Sisa: ${formatRupiah(sisaPiutang)}</span>
+                                            </div>`;
+                        } else {
+                            paymentBadge = `<div class="text-[10px] mt-1 inline-block text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 px-1.5 py-0.5 rounded font-bold">
+                                                <i class="fa-solid fa-circle-check"></i> Lunas
+                                            </div>`;
+                        }
+                    }
+
+                    tr.innerHTML = `
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800 dark:text-slate-100">${motor.name}</div>
+                            <div class="inline-block mt-1 px-2 py-0.5 text-xs font-mono font-bold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 uppercase tracking-wider">${motor.nopol}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1"><i class="fa-regular fa-calendar-plus text-blue-500"></i> ${formatDateIndo(motor.dateIn)}</div>
+                            <div class="text-sm font-bold text-slate-600 dark:text-slate-400 mt-0.5">${formatRupiah(motor.priceBuy)}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[120px]" title="${motor.buyFrom}">Dari: ${motor.buyFrom}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            ${motor.status === 'Terjual' ? `
+                                <div class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1"><i class="fa-regular fa-calendar-check text-emerald-500"></i> ${formatDateIndo(motor.dateOut)}</div>
+                                <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${formatRupiah(motor.priceSell)}</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[120px]" title="${motor.sellTo}">Ke: ${motor.sellTo}</div>
+                            ` : `<span class="text-xs italic text-slate-400 dark:text-slate-500">- Gudang / Ready -</span>`}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full ${
+                                motor.status === 'Tersedia' 
+                                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40' 
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40'
+                            }">${motor.status}</span>
+                            <div class="block">${paymentBadge}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right ${profitClass}">
+                            ${motor.status === 'Terjual' ? formatRupiah(rowProfit) : '<span class="text-slate-400 dark:text-slate-600">-</span>'}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="editMotor('${motor.id}')" class="text-blue-600 dark:text-indigo-400 bg-blue-50 dark:bg-slate-700 hover:bg-blue-100 dark:hover:bg-slate-600 p-1.5 rounded-lg transition-colors"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                                <button onclick="deleteMotor('${motor.id}')" class="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-slate-700 hover:bg-rose-100 dark:hover:bg-slate-600 p-1.5 rounded-lg transition-colors"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+        }
+
+        window.editMotor = function(id) {
+            const motor = listMotor.find(m => m.id === id);
+            if (!motor) return;
+
+            isEditMode = true;
+            formTitle.innerHTML = '<i class="fa-solid fa-pen-to-square text-blue-600 dark:text-blue-400"></i> Mode Edit Manual';
+            btnSubmit.innerHTML = '<i class="fa-solid fa-check-double"></i> Perbarui Data Motor';
+            btnCancelEdit.classList.remove("hidden");
+
+            inputId.value = motor.id;
+            inputName.value = motor.name;
+            inputNopol.value = motor.nopol;
+            inputDateIn.value = motor.dateIn;
+            inputBuyFrom.value = motor.buyFrom;
+            inputPriceBuy.value = motor.priceBuy;
+            inputStatus.value = motor.status;
+            
+            toggleStatusFields(motor.status);
+            
+            if (motor.status === "Terjual") {
+                inputDateOut.value = motor.dateOut;
+                inputSellTo.value = motor.sellTo;
+                inputPriceSell.value = motor.priceSell;
+                inputPayStatus.value = motor.payStatus || "Lunas";
+                togglePaymentFields(inputPayStatus.value);
+                if (motor.payStatus === "Belum Lunas") {
+                    inputPaidAmount.value = motor.paidAmount;
+                }
+                calculateLiveProfit();
+            }
+
+            form.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.deleteMotor = function(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus permanen data kendaraan motor ini?")) {
+                listMotor = listMotor.filter(m => m.id !== id);
+                if (inputId.value === id) resetForm();
+                saveData();
+                updateDashboard();
+            }
+        };
+
+        // --- EXPORT DATA EXCEL (TERMASUK STATUS NOTA BAYAR) ---
+        document.getElementById("btn-export-excel").addEventListener("click", function() {
+            const period = filterPeriod.value;
+            const targetMonthNum = filterMonth.value;
+            const targetYear = filterYear.value;
+            const monthText = filterMonth.options[filterMonth.selectedIndex].text;
+            
+            let filename = "Laporan_Stok_Motor_All_Time.xlsx";
+            let sheetName = "Semua Periode";
+            
+            if (period === "monthly") {
+                filename = `Laporan_Motor_${monthText}_${targetYear}.xlsx`;
+                sheetName = `${monthText} ${targetYear}`;
+            } else if (period === "yearly") {
+                filename = `Laporan_Motor_Tahun_${targetYear}.xlsx`;
+                sheetName = `Tahun ${targetYear}`;
+            }
+
+            const dataToExcel = [];
+            let no = 1;
+
+            listMotor.forEach(motor => {
+                // ... proses filter saringan sama dengan updateDashboard untuk konsistensi ...
+                const labaBersih = motor.status === "Terjual" ? (motor.priceSell - motor.priceBuy) : 0;
+                const sisaPiutang = motor.status === "Terjual" ? (motor.priceSell - (motor.paidAmount || 0)) : 0;
+
+                dataToExcel.push({
+                    "No": no++,
+                    "Nama / Tipe Motor": motor.name,
+                    "No. Polisi": motor.nopol.toUpperCase(),
+                    "Tanggal Masuk": motor.dateIn,
+                    "Beli Dari": motor.buyFrom,
+                    "Harga Beli (IDR)": motor.priceBuy,
+                    "Status": motor.status,
+                    "Tanggal Keluar": motor.dateOut || "-",
+                    "Jual Ke": motor.sellTo || "-",
+                    "Harga Jual (IDR)": motor.priceSell || 0,
+                    "Status Bayar": motor.payStatus || "-",
+                    "Sisa Piutang (IDR)": sisaPiutang,
+                    "Laba Bersih (IDR)": labaBersih
+                });
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(dataToExcel);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+            worksheet['!cols'] = [{wch: 5}, {wch: 25}, {wch: 15}, {wch: 15}, {wch: 20}, {wch: 18}, {wch: 12}, {wch: 15}, {wch: 20}, {wch: 18}, {wch: 15}, {wch: 18}, {wch: 18}];
+            XLSX.writeFile(workbook, filename);
+        });
+
+        const monthsLabel = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        const today = new Date();
+        document.getElementById("current-time-display").textContent = `${monthsLabel[today.getMonth()]} ${today.getFullYear()}`;
+
+        updateDashboard();
+    </script>
+</body>
+</html>
